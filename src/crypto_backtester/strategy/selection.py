@@ -1,7 +1,6 @@
 from abc import ABC, abstractmethod
 
-import pandas as pd
-
+from crypto_backtester.data import MarketView
 from crypto_backtester.exceptions import StrategyError
 from crypto_backtester.strategy.signals import Signal
 
@@ -12,12 +11,12 @@ class Selection(ABC):
     """
 
     @abstractmethod
-    def select(self, history: pd.DataFrame) -> list[str]:
+    def select(self, view: MarketView) -> list[str]:
         """
-        Choose the assets to hold from the prices known so far.
+        Choose the assets to hold at the date of the view.
 
-        :param history: closing prices, one row per date and one column per asset
-        :type history: pd.DataFrame
+        :param view: market as it is known at the current date
+        :type view: MarketView
         :return: names of the selected assets
         :rtype: list[str]
         :raises StrategyError: if no asset can be selected
@@ -29,8 +28,8 @@ class AllAssets(Selection):
     This rule does not filter anything: the whole universe is held.
     """
 
-    def select(self, history: pd.DataFrame) -> list[str]:
-        return history.columns.tolist()
+    def select(self, view: MarketView) -> list[str]:
+        return view.assets
 
 
 class TopN(Selection):
@@ -48,8 +47,8 @@ class TopN(Selection):
         self.signal = signal
         self.n = n
 
-    def select(self, history: pd.DataFrame) -> list[str]:
-        scores = self.signal.compute(history).dropna()
+    def select(self, view: MarketView) -> list[str]:
+        scores = self.signal.compute(view).dropna()
         if scores.empty:
             raise StrategyError(f"No asset has a valid {type(self.signal).__name__} score")
         return scores.nlargest(self.n).index.tolist()

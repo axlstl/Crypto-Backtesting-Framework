@@ -2,6 +2,8 @@ from abc import ABC, abstractmethod
 
 import pandas as pd
 
+from crypto_backtester.data import MarketView
+
 
 class Signal(ABC):
     """
@@ -10,12 +12,12 @@ class Signal(ABC):
     """
 
     @abstractmethod
-    def compute(self, history: pd.DataFrame) -> pd.Series:
+    def compute(self, view: MarketView) -> pd.Series:
         """
-        Compute the score of each asset from the prices known so far.
+        Compute the score of each asset at the date of the view.
 
-        :param history: closing prices, one row per date and one column per asset
-        :type history: pd.DataFrame
+        :param view: market as it is known at the current date
+        :type view: MarketView
         :return: one score per asset, NaN when the history is too short
         :rtype: pd.Series
         """
@@ -33,8 +35,8 @@ class Momentum(Signal):
     def __init__(self, lookback: int):
         self.lookback = lookback
 
-    def compute(self, history: pd.DataFrame) -> pd.Series:
-        return history.pct_change(self.lookback, fill_method=None).iloc[-1]
+    def compute(self, view: MarketView) -> pd.Series:
+        return view.closes.pct_change(self.lookback, fill_method=None).iloc[-1]
 
 
 class LowVolatility(Signal):
@@ -49,6 +51,6 @@ class LowVolatility(Signal):
     def __init__(self, lookback: int):
         self.lookback = lookback
 
-    def compute(self, history: pd.DataFrame) -> pd.Series:
-        returns = history.pct_change(fill_method=None)
+    def compute(self, view: MarketView) -> pd.Series:
+        returns = view.closes.pct_change(fill_method=None)
         return -returns.rolling(self.lookback).std().iloc[-1]

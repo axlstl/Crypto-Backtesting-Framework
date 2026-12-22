@@ -2,6 +2,7 @@ from collections.abc import Sequence
 
 import pandas as pd
 
+from crypto_backtester.data import MarketView
 from crypto_backtester.strategy.constraints import Constraint
 from crypto_backtester.strategy.selection import Selection
 from crypto_backtester.strategy.weighting import Weighting
@@ -31,18 +32,18 @@ class Strategy:
         self.weighting = weighting
         self.constraints = tuple(constraints)
 
-    def target_weights(self, history: pd.DataFrame) -> pd.Series:
+    def target_weights(self, view: MarketView) -> pd.Series:
         """
-        Compute the weights the portfolio should have at the last date of the history.
+        Compute the weights the portfolio should have at the date of the view.
 
-        :param history: closing prices, one row per date and one column per asset
-        :type history: pd.DataFrame
+        :param view: market as it is known at the current date
+        :type view: MarketView
         :return: one weight per held asset, summing to 1
         :rtype: pd.Series
         :raises StrategyError: if no valid portfolio can be built
         """
-        selected = self.selection.select(history)
-        weights = self.weighting.compute(history[selected])
+        selected = self.selection.select(view)
+        weights = self.weighting.compute(view.restrict_to(selected))
         for constraint in self.constraints:
             weights = constraint.apply(weights)
         return weights
