@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from crypto_backtester.exceptions import DataError
+from crypto_backtester.exceptions import DataError, MissingDataError
 
 
 class MarketView:
@@ -84,3 +84,20 @@ class MarketData:
         if as_of not in self.closes.index:
             raise DataError(f"No price on {as_of:%Y-%m-%d}")
         return MarketView(self.closes, as_of)
+
+    def prices(self, day: pd.Timestamp, assets: list[str]) -> pd.Series:
+        """
+        Give the closing prices needed to value or trade some assets on a given day.
+
+        :param day: date of the prices
+        :type day: pd.Timestamp
+        :param assets: names of the assets
+        :type assets: list[str]
+        :return: one price per asset
+        :rtype: pd.Series
+        :raises MissingDataError: if the price of one of the assets is missing
+        """
+        prices = self.closes.loc[day, assets]
+        if prices.isna().any():
+            raise MissingDataError("close", prices.isna().idxmax(), day)
+        return prices
