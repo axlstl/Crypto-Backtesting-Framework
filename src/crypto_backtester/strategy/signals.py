@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 import pandas as pd
 
@@ -23,6 +24,7 @@ class Signal(ABC):
         """
 
 
+@dataclass(frozen=True)
 class Momentum(Signal):
     """
     This signal is trend following: it favours the assets that rose the most over a given
@@ -32,13 +34,13 @@ class Momentum(Signal):
     :type lookback: int
     """
 
-    def __init__(self, lookback: int):
-        self.lookback = lookback
+    lookback: int
 
     def compute(self, view: MarketView) -> pd.Series:
         return view.closes.pct_change(self.lookback, fill_method=None).iloc[-1]
 
 
+@dataclass(frozen=True)
 class LowVolatility(Signal):
     """
     This signal is defensive: it favours the assets that moved the least over a given time
@@ -48,8 +50,7 @@ class LowVolatility(Signal):
     :type lookback: int
     """
 
-    def __init__(self, lookback: int):
-        self.lookback = lookback
+    lookback: int
 
     def compute(self, view: MarketView) -> pd.Series:
         returns = view.closes.pct_change(fill_method=None)

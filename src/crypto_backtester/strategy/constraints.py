@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 import pandas as pd
 
@@ -25,6 +26,7 @@ class Constraint(ABC):
         """
 
 
+@dataclass(frozen=True)
 class MaxWeight(Constraint):
     """
     This constraint limits concentration: no asset can weigh more than a given limit. The
@@ -34,8 +36,7 @@ class MaxWeight(Constraint):
     :type limit: float
     """
 
-    def __init__(self, limit: float):
-        self.limit = limit
+    limit: float
 
     def apply(self, weights: pd.Series) -> pd.Series:
         held = weights[weights > 0]

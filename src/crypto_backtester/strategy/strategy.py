@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from dataclasses import dataclass
 
 import pandas as pd
 
@@ -8,6 +8,7 @@ from crypto_backtester.strategy.selection import Selection
 from crypto_backtester.strategy.weighting import Weighting
 
 
+@dataclass(frozen=True)
 class Strategy:
     """
     A strategy is an assembly of independent blocks: a selection rule chooses the assets, a
@@ -19,18 +20,12 @@ class Strategy:
     :param weighting: scheme that splits the capital between the selected assets
     :type weighting: Weighting
     :param constraints: rules applied to the weights, in the given order
-    :type constraints: Sequence[Constraint]
+    :type constraints: tuple[Constraint, ...]
     """
 
-    def __init__(
-        self,
-        selection: Selection,
-        weighting: Weighting,
-        constraints: Sequence[Constraint] = (),
-    ):
-        self.selection = selection
-        self.weighting = weighting
-        self.constraints = tuple(constraints)
+    selection: Selection
+    weighting: Weighting
+    constraints: tuple[Constraint, ...] = ()
 
     def target_weights(self, view: MarketView) -> pd.Series:
         """

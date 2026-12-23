@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 from crypto_backtester.data import MarketView
 from crypto_backtester.exceptions import StrategyError
@@ -23,6 +24,7 @@ class Selection(ABC):
         """
 
 
+@dataclass(frozen=True)
 class AllAssets(Selection):
     """
     This rule does not filter anything: the whole universe is held.
@@ -32,6 +34,7 @@ class AllAssets(Selection):
         return view.assets
 
 
+@dataclass(frozen=True)
 class TopN(Selection):
     """
     This rule ranks the assets with a signal and holds the best ones. Assets without a valid
@@ -43,9 +46,8 @@ class TopN(Selection):
     :type n: int
     """
 
-    def __init__(self, signal: Signal, n: int):
-        self.signal = signal
-        self.n = n
+    signal: Signal
+    n: int
 
     def select(self, view: MarketView) -> list[str]:
         scores = self.signal.compute(view).dropna()

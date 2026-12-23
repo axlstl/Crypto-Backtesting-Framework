@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 import pandas as pd
 
@@ -22,6 +23,7 @@ class Weighting(ABC):
         """
 
 
+@dataclass(frozen=True)
 class EqualWeight(Weighting):
     """
     This scheme makes no bet on size or risk: every asset recieves the same weight.
