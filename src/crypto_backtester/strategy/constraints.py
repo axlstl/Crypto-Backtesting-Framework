@@ -4,7 +4,9 @@ from dataclasses import dataclass
 import pandas as pd
 
 from crypto_backtester.exceptions import StrategyError
+from crypto_backtester.registry import Registry
 
+CONSTRAINTS = Registry("constraint")
 TOLERANCE = 1e-9
 
 
@@ -26,6 +28,7 @@ class Constraint(ABC):
         """
 
 
+@CONSTRAINTS.register("max_weight")
 @dataclass(frozen=True)
 class MaxWeight(Constraint):
     """

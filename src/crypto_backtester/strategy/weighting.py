@@ -4,6 +4,9 @@ from dataclasses import dataclass
 import pandas as pd
 
 from crypto_backtester.data import MarketView
+from crypto_backtester.registry import Registry
+
+WEIGHTINGS = Registry("weighting")
 
 
 class Weighting(ABC):
@@ -23,6 +26,7 @@ class Weighting(ABC):
         """
 
 
+@WEIGHTINGS.register("equal")
 @dataclass(frozen=True)
 class EqualWeight(Weighting):
     """

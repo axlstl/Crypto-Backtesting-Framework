@@ -3,7 +3,10 @@ from dataclasses import dataclass
 
 from crypto_backtester.data import MarketView
 from crypto_backtester.exceptions import StrategyError
+from crypto_backtester.registry import Registry
 from crypto_backtester.strategy.signals import Signal
+
+SELECTIONS = Registry("selection")
 
 
 class Selection(ABC):
@@ -24,6 +27,7 @@ class Selection(ABC):
         """
 
 
+@SELECTIONS.register("all")
 @dataclass(frozen=True)
 class AllAssets(Selection):
     """
@@ -34,6 +38,7 @@ class AllAssets(Selection):
         return view.assets
 
 
+@SELECTIONS.register("top_n")
 @dataclass(frozen=True)
 class TopN(Selection):
     """

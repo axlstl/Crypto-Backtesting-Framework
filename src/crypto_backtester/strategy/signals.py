@@ -4,6 +4,9 @@ from dataclasses import dataclass
 import pandas as pd
 
 from crypto_backtester.data import MarketView
+from crypto_backtester.registry import Registry
+
+SIGNALS = Registry("signal")
 
 
 class Signal(ABC):
@@ -24,6 +27,7 @@ class Signal(ABC):
         """
 
 
+@SIGNALS.register("momentum")
 @dataclass(frozen=True)
 class Momentum(Signal):
     """
@@ -40,6 +44,7 @@ class Momentum(Signal):
         return view.closes.pct_change(self.lookback, fill_method=None).iloc[-1]
 
 
+@SIGNALS.register("low_volatility")
 @dataclass(frozen=True)
 class LowVolatility(Signal):
     """
