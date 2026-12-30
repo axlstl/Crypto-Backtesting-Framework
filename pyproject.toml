@@ -22,3 +22,7 @@ dev = ["pytest>=8"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = [
+    "ignore::DeprecationWarning:binance.*",
+    "ignore::DeprecationWarning:websockets.*",
+]
