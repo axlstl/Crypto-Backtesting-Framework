@@ -47,6 +47,14 @@ def test_initial_value_and_risk_free_rate_come_from_the_configuration(config):
     assert result.metrics.sharpe_ratio < reference.metrics.sharpe_ratio
 
 
+def test_costs_reduce_the_result_but_not_the_first_value(config):
+    reference = run_backtest(config)
+    result = run_backtest({**config, "transaction_cost": 0.01})
+    assert result.track_record.iloc[0] == 100
+    assert result.track_record.iloc[-1] < reference.track_record.iloc[-1]
+    pd.testing.assert_frame_equal(result.target_weights, reference.target_weights)
+
+
 def test_new_signal_works_without_touching_the_package(config, monkeypatch):
     monkeypatch.setattr(SIGNALS, "_classes", dict(SIGNALS._classes))
 

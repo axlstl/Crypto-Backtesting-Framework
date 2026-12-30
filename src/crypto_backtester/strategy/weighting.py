@@ -32,7 +32,7 @@ class Weighting(MarketReader):
 @block
 class EqualWeight(Weighting):
     """
-    This scheme makes no bet on size or risk: every asset recieves the same weight.
+    This scheme makes no bet on size or risk: every asset receives the same weight.
     """
 
     def compute(self, view: MarketView) -> pd.Series:

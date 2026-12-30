@@ -33,12 +33,18 @@ class Portfolio:
     next rebalancing. It stays frozen even if the trading resumes in the meantime, because the
     asset that comes back under the same name can be a different one.
 
+    Every rebalancing costs a share of the traded amounts. The first purchase is free, so the
+    track record starts exactly at the initial value.
+
     :param initial_value: cash available before the first purchase
     :type initial_value: float
+    :param transaction_cost: cost of a trade, as a share of the traded amount
+    :type transaction_cost: float
     """
 
-    def __init__(self, initial_value: float):
+    def __init__(self, initial_value: float, transaction_cost: float = 0.0):
         self._value = initial_value
+        self._transaction_cost = transaction_cost
         self._units = pd.Series(dtype=float)
         self._prices = pd.Series(dtype=float)
         self._frozen = pd.Series(dtype=bool)
@@ -101,13 +107,17 @@ class Portfolio:
 
     def rebalance(self, weights: pd.Series, prices: pd.Series) -> None:
         """
-        Trade to reach the target weights. The total value does not change.
+        Trade to reach the target weights. The total value only loses the transaction costs,
+        which are measured on the difference between the current and the target weights.
 
         :param weights: one target weight per asset, summing to 1
         :type weights: pd.Series
         :param prices: one price per asset
         :type prices: pd.Series
         """
+        if self.assets:
+            traded = weights.sub(self.weights, fill_value=0).abs().sum()
+            self._value *= 1 - self._transaction_cost * traded
         self._prices = prices[weights.index]
         self._units = weights * self._value / self._prices
         self._frozen = pd.Series(False, index=weights.index)

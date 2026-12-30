@@ -37,7 +37,7 @@ class Asset:
 class DataSource(ABC):
     """
     A data source provides raw market data. Each subclass decides where the data comes from,
-    but they all go through the same checks, so the rest of the framework stays independant
+    but they all go through the same checks, so the rest of the framework stays independent
     of the origin of the data.
     """
 

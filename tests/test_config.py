@@ -62,6 +62,8 @@ def test_prices_are_loaded_early_enough_for_the_minimum_history():
         ("start", "2027-01-01"),
         ("rebalancing", "montly"),
         ("initial_value", -5),
+        ("transaction_cost", -0.001),
+        ("transaction_cost", 0.5),
         ("typo", 1),
         ("source.type", "excel"),
         ("universe.min_history", 30),

@@ -19,12 +19,21 @@ class Backtester:
     :type strategy: Strategy
     :param initial_value: value of the portfolio on the first day
     :type initial_value: float
+    :param transaction_cost: cost of a trade, as a share of the traded amount
+    :type transaction_cost: float
     """
 
-    def __init__(self, market: MarketData, strategy: Strategy, initial_value: float = 100.0):
+    def __init__(
+        self,
+        market: MarketData,
+        strategy: Strategy,
+        initial_value: float = 100.0,
+        transaction_cost: float = 0.0,
+    ):
         self.market = market
         self.strategy = strategy
         self.initial_value = initial_value
+        self.transaction_cost = transaction_cost
 
     def run(self, rebalancing_dates: Iterable[pd.Timestamp]) -> BacktestResult:
         """
@@ -43,7 +52,7 @@ class Backtester:
         targets = {
             day: self.strategy.target_weights(self.market.view(day)) for day in rebalancing_dates
         }
-        portfolio = Portfolio(self.initial_value)
+        portfolio = Portfolio(self.initial_value, self.transaction_cost)
         values = {}
         effective_weights = {}
 

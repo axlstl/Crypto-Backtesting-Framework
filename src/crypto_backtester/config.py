@@ -219,6 +219,8 @@ class BacktestSettings(Settings):
     :type rebalancing: str
     :param initial_value: value of the portfolio on the first day
     :type initial_value: float
+    :param transaction_cost: cost of a trade as a share of the traded amount, 0.001 for 0.1%
+    :type transaction_cost: float
     :param risk_free_rate: yearly risk-free rate used by the Sharpe ratio
     :type risk_free_rate: float
     :param source: where the data comes from
@@ -233,6 +235,7 @@ class BacktestSettings(Settings):
     end: date
     rebalancing: Literal["daily", "weekly", "monthly", "quarterly"]
     initial_value: PositiveFloat = 100.0
+    transaction_cost: Annotated[float, Field(ge=0, le=0.1)] = 0.0
     risk_free_rate: float = 0.0
     source: Annotated[CsvSettings | ApiSettings, Field(discriminator="type")]
     universe: UniverseSettings = UniverseSettings()

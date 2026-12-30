@@ -11,7 +11,7 @@ from crypto_backtester.exceptions import DataError
 class MarketView:
     """
     A market view shows the market as it was known at a given date. Later values are cut when
-    the view is created, so a strategy can never use an information that was not availible yet.
+    the view is created, so a strategy can never use information that was not available yet.
 
     :param closes: closing prices, one row per date in ascending order and one column per asset
     :type closes: pd.DataFrame

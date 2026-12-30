@@ -34,7 +34,7 @@ class Constraint(ABC):
 class MaxWeight(Constraint):
     """
     This constraint limits concentration: no asset can weigh more than a given limit. The
-    excess is shared proportionaly between the other assets.
+    excess is shared proportionally between the other assets.
 
     :param limit: highest weight allowed for a single asset
     :type limit: float

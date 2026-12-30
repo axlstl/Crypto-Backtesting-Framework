@@ -31,5 +31,6 @@ def run_backtest(config: dict[str, Any]) -> BacktestResult:
         min_history=settings.universe.min_history,
         load_market_caps=partial(source.market_caps, assets, start, end),
     )
-    result = Backtester(market, strategy, settings.initial_value).run(settings.rebalancing_dates)
+    backtester = Backtester(market, strategy, settings.initial_value, settings.transaction_cost)
+    result = backtester.run(settings.rebalancing_dates)
     return replace(result, risk_free_rate=settings.risk_free_rate)

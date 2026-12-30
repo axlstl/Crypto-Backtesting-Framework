@@ -53,3 +53,26 @@ def test_rebalancing_releases_a_frozen_position(portfolio):
 
     assert portfolio.assets == ["BTC"]
     assert portfolio.value == pytest.approx(100)
+
+
+def test_costs_are_paid_on_the_traded_amounts_only():
+    portfolio = Portfolio(100.0, transaction_cost=0.01)
+    prices = pd.Series({"A": 1.0, "B": 1.0, "C": 1.0})
+    portfolio.rebalance(pd.Series({"A": 0.5, "B": 0.5}), prices)
+    assert portfolio.value == pytest.approx(100)
+
+    portfolio.rebalance(pd.Series({"A": 0.5, "B": 0.5}), prices)
+    assert portfolio.value == pytest.approx(100)
+
+    portfolio.rebalance(pd.Series({"A": 0.5, "C": 0.5}), prices)
+    assert portfolio.value == pytest.approx(99)
+    assert portfolio.weights.to_dict() == pytest.approx({"A": 0.5, "C": 0.5})
+
+
+def test_costs_take_the_drift_into_account():
+    portfolio = Portfolio(100.0, transaction_cost=0.01)
+    target = pd.Series({"A": 0.5, "B": 0.5})
+    portfolio.rebalance(target, pd.Series({"A": 1.0, "B": 1.0}))
+    portfolio.mark_to_market(DAYS[0], pd.Series({"A": 3.0, "B": 1.0}))
+    portfolio.rebalance(target, pd.Series({"A": 3.0, "B": 1.0}))
+    assert portfolio.value == pytest.approx(200 - 0.01 * (50 + 50))
