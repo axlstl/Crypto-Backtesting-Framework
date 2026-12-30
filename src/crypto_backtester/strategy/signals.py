@@ -1,15 +1,16 @@
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 
 import pandas as pd
 from pydantic import PositiveInt
 
 from crypto_backtester.data import MarketView
 from crypto_backtester.registry import Registry, block
+from crypto_backtester.strategy.reader import MarketReader
 
 SIGNALS = Registry("signal")
 
 
-class Signal(ABC):
+class Signal(MarketReader):
     """
     A signal gives a score to every asset at a given date. The higher the score, the more
     attractive the asset.
@@ -40,6 +41,10 @@ class Momentum(Signal):
 
     lookback: PositiveInt
 
+    @property
+    def history(self) -> int:
+        return self.lookback + 1
+
     def compute(self, view: MarketView) -> pd.Series:
         return view.closes.pct_change(self.lookback, fill_method=None).iloc[-1]
 
@@ -56,6 +61,10 @@ class LowVolatility(Signal):
     """
 
     lookback: PositiveInt
+
+    @property
+    def history(self) -> int:
+        return self.lookback + 1
 
     def compute(self, view: MarketView) -> pd.Series:
         return -view.volatility(self.lookback)

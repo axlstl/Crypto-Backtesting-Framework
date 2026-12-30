@@ -6,7 +6,16 @@ from conftest import MemorySource
 
 from crypto_backtester.config import BacktestSettings, UniverseSettings
 from crypto_backtester.exceptions import ConfigError
-from crypto_backtester.strategy import EqualWeight, MaxWeight, Momentum, Strategy, TopN
+from crypto_backtester.registry import block
+from crypto_backtester.strategy import (
+    SIGNALS,
+    EqualWeight,
+    MaxWeight,
+    Momentum,
+    Signal,
+    Strategy,
+    TopN,
+)
 
 CONFIG = {
     "start": "2026-01-15",
@@ -59,11 +68,38 @@ def test_prices_are_loaded_early_enough_for_the_minimum_history():
         ("universe", {"symbols": ["BTC"], "theme": "defi"}),
         ("universe", {"symbols": ["BTC", "ETH", "BTC"]}),
         ("strategy.selection.signal.lookback", 120),
+        ("strategy.selection.signal.lookback", "120"),
     ],
 )
 def test_wrong_configuration_is_refused(path, value):
     with pytest.raises(ConfigError):
         BacktestSettings.from_dict(change(path, value))
+
+
+def test_shortest_history_accepted_is_one_day_more_than_the_lookback():
+    assert BacktestSettings.from_dict(change("universe.min_history", 31)).strategy.build()
+
+
+def test_history_of_a_new_block_is_checked_whatever_its_parameters(monkeypatch):
+    monkeypatch.setattr(SIGNALS, "_classes", dict(SIGNALS._classes))
+
+    @SIGNALS.register("slow")
+    @block
+    class Slow(Signal):
+        window: int
+
+        @property
+        def history(self):
+            return self.window
+
+        def compute(self, view):
+            return view.closes.iloc[-1]
+
+    BacktestSettings.from_dict(change("strategy.selection.signal", {"type": "slow", "window": 90}))
+    with pytest.raises(ConfigError, match="needs 91 days"):
+        BacktestSettings.from_dict(
+            change("strategy.selection.signal", {"type": "slow", "window": 91})
+        )
 
 
 def test_every_mistake_is_reported_at_once():

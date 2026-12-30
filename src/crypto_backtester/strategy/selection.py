@@ -1,16 +1,17 @@
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 
 from pydantic import PositiveInt
 
 from crypto_backtester.data import MarketView
 from crypto_backtester.exceptions import StrategyError
 from crypto_backtester.registry import Registry, block
+from crypto_backtester.strategy.reader import MarketReader
 from crypto_backtester.strategy.signals import Signal
 
 SELECTIONS = Registry("selection")
 
 
-class Selection(ABC):
+class Selection(MarketReader):
     """
     A selection rule decides which assets of the universe are held at a given date.
     """
@@ -54,6 +55,10 @@ class TopN(Selection):
 
     signal: Signal
     n: PositiveInt
+
+    @property
+    def history(self) -> int:
+        return self.signal.history
 
     def select(self, view: MarketView) -> list[str]:
         scores = self.signal.compute(view).dropna()

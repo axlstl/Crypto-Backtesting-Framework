@@ -15,6 +15,9 @@ class MemorySource(DataSource):
         symbols = self.raw_closes.columns if theme is None else self.themes.get(theme, [])
         return [Asset(symbol, symbol.lower()) for symbol in symbols]
 
+    def list_themes(self):
+        return list(self.themes)
+
     def _fetch_closes(self, assets, start, end):
         return self.raw_closes
 

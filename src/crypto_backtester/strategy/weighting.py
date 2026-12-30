@@ -1,4 +1,4 @@
-from abc import ABC, abstractmethod
+from abc import abstractmethod
 
 import pandas as pd
 from pydantic import PositiveInt
@@ -6,11 +6,12 @@ from pydantic import PositiveInt
 from crypto_backtester.data import MarketView
 from crypto_backtester.exceptions import MissingDataError, StrategyError
 from crypto_backtester.registry import Registry, block
+from crypto_backtester.strategy.reader import MarketReader
 
 WEIGHTINGS = Registry("weighting")
 
 
-class Weighting(ABC):
+class Weighting(MarketReader):
     """
     A weighting scheme decides how the capital is split between the selected assets.
     """
@@ -64,6 +65,10 @@ class InverseVolatility(Weighting):
     """
 
     lookback: PositiveInt
+
+    @property
+    def history(self) -> int:
+        return self.lookback + 1
 
     def compute(self, view: MarketView) -> pd.Series:
         volatility = view.volatility(self.lookback)

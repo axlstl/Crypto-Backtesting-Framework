@@ -54,10 +54,16 @@ class ApiSource(DataSource):
         if theme is None:
             return self._listed_assets
         members = self._theme_members(theme)
+        if not members:
+            raise self._unknown_theme(theme)
         assets = [asset for asset in self._listed_assets if asset.coingecko_id in members]
         if not assets:
             raise DataError(f"No asset of the theme {theme!r} is traded on Binance")
         return assets
+
+    def list_themes(self) -> list[str]:
+        categories = self._ask_coingecko(self._coingecko.get_coins_categories_list)
+        return [category["category_id"] for category in categories]
 
     @cached_property
     def _listed_assets(self) -> list[Asset]:

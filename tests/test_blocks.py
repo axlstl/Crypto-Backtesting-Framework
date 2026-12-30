@@ -15,6 +15,7 @@ from crypto_backtester.strategy import (
     Momentum,
     Strategy,
     TopN,
+    Weighting,
 )
 
 
@@ -117,6 +118,31 @@ def test_max_weight_holds_on_random_portfolios(seed):
 def test_strategy_weights_only_the_selected_assets(view):
     strategy = Strategy(TopN(Momentum(2), 2), EqualWeight(), (MaxWeight(0.6),))
     assert strategy.target_weights(view).to_dict() == pytest.approx({"SOL": 0.5, "BTC": 0.5})
+
+
+@pytest.mark.parametrize(
+    "weights, message",
+    [
+        ([1.5, -0.5, 0.0], "Negative or missing weight on 2026-01-03: ETH"),
+        ([0.5, 0.5, np.nan], "Negative or missing weight on 2026-01-03: SOL"),
+        ([0.2, 0.2, 0.1], "sum to 50.00%"),
+        ([1.0, 1.0, 1.0], "sum to 300.00%"),
+    ],
+    ids=["short", "missing", "too low", "leverage"],
+)
+def test_new_block_cannot_break_the_long_only_rule(view, weights, message):
+    class Broken(Weighting):
+        def compute(self, view):
+            return pd.Series(weights, index=view.assets)
+
+    with pytest.raises(StrategyError, match=message):
+        Strategy(AllAssets(), Broken()).target_weights(view)
+
+
+def test_strategy_needs_the_history_of_its_most_demanding_block():
+    assert Strategy(AllAssets(), EqualWeight()).history == 1
+    assert Strategy(TopN(Momentum(60), 5), InverseVolatility(30)).history == 61
+    assert Strategy(TopN(LowVolatility(20), 5), InverseVolatility(30)).history == 31
 
 
 def test_strategy_describes_itself():

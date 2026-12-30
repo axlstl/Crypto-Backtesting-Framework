@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from difflib import get_close_matches
 
 import pandas as pd
 
@@ -53,6 +54,16 @@ class DataSource(ABC):
         """
 
     @abstractmethod
+    def list_themes(self) -> list[str]:
+        """
+        List the CoinGecko categories that can be used as a theme.
+
+        :return: identifiers of the categories
+        :rtype: list[str]
+        :raises DataError: if the list cannot be obtained
+        """
+
+    @abstractmethod
     def _fetch_closes(
         self, assets: list[Asset], start: pd.Timestamp, end: pd.Timestamp
     ) -> pd.DataFrame:
@@ -102,6 +113,13 @@ class DataSource(ABC):
         """
         raw = self._fetch_market_caps(assets, start, end)
         return self._check(raw, "market cap", assets, start, end)
+
+    def _unknown_theme(self, theme: str) -> DataError:
+        themes = self.list_themes()
+        similar = [name for name in themes if theme.lower() in name]
+        similar = similar or get_close_matches(theme, themes)
+        hint = f", did you mean {' or '.join(similar[:3])}?" if similar else ""
+        return DataError(f"Unknown or empty theme {theme!r}{hint}")
 
     @staticmethod
     def _check(

@@ -3,7 +3,8 @@ from dataclasses import dataclass
 import pandas as pd
 
 from crypto_backtester.data import MarketView
-from crypto_backtester.strategy.constraints import Constraint
+from crypto_backtester.exceptions import StrategyError
+from crypto_backtester.strategy.constraints import TOLERANCE, Constraint
 from crypto_backtester.strategy.selection import Selection
 from crypto_backtester.strategy.weighting import Weighting
 
@@ -27,9 +28,19 @@ class Strategy:
     weighting: Weighting
     constraints: tuple[Constraint, ...] = ()
 
+    @property
+    def history(self) -> int:
+        """
+        Number of consecutive days of prices needed by the most demanding block.
+
+        :rtype: int
+        """
+        return max(self.selection.history, self.weighting.history)
+
     def target_weights(self, view: MarketView) -> pd.Series:
         """
-        Compute the weights the portfolio should have at the date of the view.
+        Compute the weights the portfolio should have at the date of the view. The result is
+        always checked, so a new block cannot break the long-only rule without an error.
 
         :param view: market as it is known at the current date
         :type view: MarketView
@@ -41,4 +52,16 @@ class Strategy:
         weights = self.weighting.compute(view.restrict_to(selected))
         for constraint in self.constraints:
             weights = constraint.apply(weights)
+        self._check(weights, view)
         return weights
+
+    @staticmethod
+    def _check(weights: pd.Series, view: MarketView) -> None:
+        invalid = weights.index[~(weights >= 0)]
+        if len(invalid) > 0:
+            names = ", ".join(invalid[:5])
+            raise StrategyError(f"Negative or missing weight on {view.as_of:%Y-%m-%d}: {names}")
+        if abs(weights.sum() - 1) > TOLERANCE:
+            raise StrategyError(
+                f"The weights sum to {weights.sum():.2%} on {view.as_of:%Y-%m-%d} instead of 100%"
+            )

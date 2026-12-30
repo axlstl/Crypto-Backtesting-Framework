@@ -31,9 +31,12 @@ class CsvSource(DataSource):
             themes = self._read_names("themes.csv", ["theme", "symbol"])
             members = themes.loc[themes["theme"] == theme, "symbol"]
             if members.empty:
-                raise DataError(f"Theme {theme!r} is not listed in themes.csv")
+                raise self._unknown_theme(theme)
             assets = assets[assets["symbol"].isin(members)]
         return [Asset(row.symbol, row.coingecko_id) for row in assets.itertuples()]
+
+    def list_themes(self) -> list[str]:
+        return self._read_names("themes.csv", ["theme", "symbol"])["theme"].unique().tolist()
 
     def _fetch_closes(
         self, assets: list[Asset], start: pd.Timestamp, end: pd.Timestamp

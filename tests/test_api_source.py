@@ -36,6 +36,12 @@ class FakeCoinGecko:
             ]
         }
 
+    def get_coins_categories_list(self):
+        return [
+            {"category_id": "decentralized-finance-defi", "name": "Decentralized Finance (DeFi)"},
+            {"category_id": "layer-1", "name": "Layer 1 (L1)"},
+        ]
+
     def get_coins_markets(self, vs_currency, category, per_page, page):
         return [{"id": "uni"}, {"id": "elsewhere"}] if category == "defi" else []
 
@@ -64,6 +70,12 @@ def test_theme_keeps_the_assets_traded_on_binance(source):
     assert source.list_assets("defi") == [Asset("UNI", "uni")]
     with pytest.raises(DataError):
         source.list_assets("unknown")
+
+
+def test_themes_are_listed_and_a_typo_gets_a_suggestion(source):
+    assert source.list_themes() == ["decentralized-finance-defi", "layer-1"]
+    with pytest.raises(DataError, match="did you mean layer-1"):
+        source.list_assets("layer1")
 
 
 def test_unfinished_candle_is_ignored(source):

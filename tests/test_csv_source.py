@@ -24,6 +24,12 @@ def test_theme_restricts_the_assets(folder):
     assert CsvSource(folder).list_assets("defi") == [Asset("B", "b"), Asset("C", "c")]
 
 
+def test_themes_are_listed_and_a_partial_name_gets_a_suggestion(folder):
+    assert CsvSource(folder).list_themes() == ["defi"]
+    with pytest.raises(DataError, match="did you mean defi"):
+        CsvSource(folder).list_assets("def")
+
+
 def test_missing_day_becomes_an_empty_row(folder, closes, days):
     closes.drop(days[5]).to_csv(folder / "closes.csv", index_label="date")
     source = CsvSource(folder)

@@ -258,11 +258,11 @@ class BacktestSettings(Settings):
     def _check_consistency(self) -> BacktestSettings:
         if self.start >= self.end:
             raise ValueError("start must be before end")
-        lookback = max(_lookbacks(self.strategy.model_dump()), default=0)
-        if lookback >= self.universe.min_history:
+        history = self.strategy.build().history
+        if history > self.universe.min_history:
             raise ValueError(
-                f"min_history ({self.universe.min_history}) must be greater than the longest "
-                f"lookback of the strategy ({lookback})"
+                f"the strategy needs {history} days of prices, but min_history only "
+                f"guarantees {self.universe.min_history}"
             )
         return self
 
@@ -284,15 +284,3 @@ class BacktestSettings(Settings):
         :rtype: pd.Timestamp
         """
         return pd.Timestamp(self.start) - pd.Timedelta(days=self.universe.min_history - 1)
-
-
-def _lookbacks(node: Any) -> list[int]:
-    """
-    Find every lookback of a nested description, whatever the block that uses it.
-    """
-    if isinstance(node, dict):
-        found = [node["lookback"]] if isinstance(node.get("lookback"), int) else []
-        return found + [value for child in node.values() for value in _lookbacks(child)]
-    if isinstance(node, (list, tuple)):
-        return [value for child in node for value in _lookbacks(child)]
-    return []
