@@ -1,0 +1,24 @@
+{
+  "start": "2026-01-01",
+  "end": "2026-12-20",
+  "rebalancing": "monthly",
+  "source": {
+    "type": "csv",
+    "folder": "data/sample"
+  },
+  "universe": {
+    "symbols": [
+      "ZEC",
+      "STRK",
+      "CKB"
+    ]
+  },
+  "strategy": {
+    "selection": {
+      "type": "all"
+    },
+    "weighting": {
+      "type": "equal"
+    }
+  }
+}
