@@ -146,8 +146,7 @@ class MarketData:
         :rtype: MarketView
         :raises DataError: if there is no price on this date or if no asset is eligible
         """
-        if as_of not in self.closes.index:
-            raise DataError(f"No price on {as_of:%Y-%m-%d}")
+        self._check_day(as_of)
         window = self.closes.loc[:as_of].tail(self.min_history)
         eligible = window.columns[window.notna().all()]
         if len(window) < self.min_history or eligible.empty:
@@ -167,7 +166,9 @@ class MarketData:
         :rtype: pd.Series
         :raises DataError: if there is no price at all on this day
         """
-        prices = self.closes.loc[day]
-        if prices.isna().all():
+        self._check_day(day)
+        return self.closes.loc[day]
+
+    def _check_day(self, day: pd.Timestamp) -> None:
+        if day not in self.closes.index or self.closes.loc[day].isna().all():
             raise DataError(f"No price on {day:%Y-%m-%d}")
-        return prices

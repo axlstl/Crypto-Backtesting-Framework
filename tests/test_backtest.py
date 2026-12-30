@@ -7,6 +7,7 @@ import pytest
 
 from crypto_backtester import run_backtest
 from crypto_backtester.__main__ import main
+from crypto_backtester.exceptions import DataError
 from crypto_backtester.registry import block
 from crypto_backtester.strategy import SIGNALS, Momentum, Signal
 
@@ -60,6 +61,12 @@ def test_new_signal_works_without_touching_the_package(config, monkeypatch):
     config["strategy"]["selection"]["signal"] = {"type": "reversal", "lookback": 7}
     config["strategy"]["weighting"] = {"type": "equal"}
     assert len(run_backtest(config).track_record) == 354
+
+
+@pytest.mark.parametrize("end, missing", [("2026-12-25", "2026-12-21"), ("2027-06-01", "2027-01-01")])
+def test_period_longer_than_the_data_is_explained(config, end, missing):
+    with pytest.raises(DataError, match=f"No price on {missing}"):
+        run_backtest({**config, "end": end})
 
 
 def test_result_is_exported(config, tmp_path):

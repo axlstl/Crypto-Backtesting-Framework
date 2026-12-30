@@ -57,6 +57,7 @@ def test_prices_are_loaded_early_enough_for_the_minimum_history():
         ("source.type", "excel"),
         ("universe.min_history", 30),
         ("universe", {"symbols": ["BTC"], "theme": "defi"}),
+        ("universe", {"symbols": ["BTC", "ETH", "BTC"]}),
         ("strategy.selection.signal.lookback", 120),
     ],
 )

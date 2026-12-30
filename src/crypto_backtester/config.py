@@ -168,6 +168,9 @@ class UniverseSettings(Settings):
     def _check_choice(self) -> UniverseSettings:
         if self.symbols is not None and self.theme is not None:
             raise ValueError("choose either symbols or theme, not both")
+        repeated = {symbol for symbol in self.symbols or () if self.symbols.count(symbol) > 1}
+        if repeated:
+            raise ValueError(f"symbols listed several times: {', '.join(sorted(repeated))}")
         return self
 
     def select(self, source: DataSource) -> list[Asset]:
