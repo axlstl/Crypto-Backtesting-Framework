@@ -216,6 +216,8 @@ class BacktestSettings(Settings):
     :type rebalancing: str
     :param initial_value: value of the portfolio on the first day
     :type initial_value: float
+    :param risk_free_rate: yearly risk-free rate used by the Sharpe ratio
+    :type risk_free_rate: float
     :param source: where the data comes from
     :type source: CsvSettings | ApiSettings
     :param universe: assets the strategy can choose from
@@ -228,6 +230,7 @@ class BacktestSettings(Settings):
     end: date
     rebalancing: Literal["daily", "weekly", "monthly", "quarterly"]
     initial_value: PositiveFloat = 100.0
+    risk_free_rate: float = 0.0
     source: Annotated[CsvSettings | ApiSettings, Field(discriminator="type")]
     universe: UniverseSettings = UniverseSettings()
     strategy: StrategySettings

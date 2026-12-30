@@ -1,0 +1,31 @@
+{
+  "start": "2026-01-01",
+  "end": "2026-12-20",
+  "rebalancing": "monthly",
+  "source": {
+    "type": "csv",
+    "folder": "data/sample"
+  },
+  "universe": {
+    "theme": "layer-1"
+  },
+  "strategy": {
+    "selection": {
+      "type": "top_n",
+      "n": 8,
+      "signal": {
+        "type": "momentum",
+        "lookback": 60
+      }
+    },
+    "weighting": {
+      "type": "market_cap"
+    },
+    "constraints": [
+      {
+        "type": "max_weight",
+        "limit": 0.25
+      }
+    ]
+  }
+}

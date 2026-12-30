@@ -1,0 +1,23 @@
+{
+  "start": "2026-01-01",
+  "end": "2026-12-20",
+  "rebalancing": "monthly",
+  "source": {
+    "type": "csv",
+    "folder": "data/sample"
+  },
+  "strategy": {
+    "selection": {
+      "type": "top_n",
+      "n": 10,
+      "signal": {
+        "type": "low_volatility",
+        "lookback": 30
+      }
+    },
+    "weighting": {
+      "type": "inverse_volatility",
+      "lookback": 30
+    }
+  }
+}

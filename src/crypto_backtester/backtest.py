@@ -1,3 +1,4 @@
+from dataclasses import replace
 from functools import partial
 from typing import Any
 
@@ -15,7 +16,7 @@ def run_backtest(config: dict[str, Any]) -> BacktestResult:
 
     :param config: description of the backtest, see the README for every key
     :type config: dict[str, Any]
-    :return: track record, weights and suspensions
+    :return: track record, weights, metrics and suspensions
     :rtype: BacktestResult
     :raises BacktesterError: if the configuration, the data or the strategy is not valid
     """
@@ -30,4 +31,5 @@ def run_backtest(config: dict[str, Any]) -> BacktestResult:
         min_history=settings.universe.min_history,
         load_market_caps=partial(source.market_caps, assets, start, end),
     )
-    return Backtester(market, strategy, settings.initial_value).run(settings.rebalancing_dates)
+    result = Backtester(market, strategy, settings.initial_value).run(settings.rebalancing_dates)
+    return replace(result, risk_free_rate=settings.risk_free_rate)
