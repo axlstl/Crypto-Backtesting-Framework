@@ -10,7 +10,6 @@ from pydantic import (
     ConfigDict,
     Field,
     PositiveFloat,
-    PositiveInt,
     ValidationError,
     model_validator,
 )
@@ -27,6 +26,7 @@ from crypto_backtester.strategy import (
 )
 
 CALENDARS = {"daily": "D", "weekly": "W-MON", "monthly": "MS", "quarterly": "QS"}
+LONGEST_PERIOD = 7300
 
 
 class Settings(BaseModel):
@@ -35,7 +35,7 @@ class Settings(BaseModel):
     key is an error, so a typo never goes unnoticed.
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
 
 
 class CsvSettings(Settings):
@@ -162,7 +162,7 @@ class UniverseSettings(Settings):
     exclude_themes: tuple[str, ...] = ("stablecoins", "wrapped-tokens", "liquid-staking-tokens")
     exclude_ids: tuple[str, ...] = ("bstock",)
     exclude_symbols: tuple[str, ...] = ("PAXG", "XAUT")
-    min_history: PositiveInt = 90
+    min_history: Annotated[int, Field(gt=0, le=LONGEST_PERIOD)] = 90
 
     @model_validator(mode="after")
     def _check_choice(self) -> UniverseSettings:
@@ -261,6 +261,8 @@ class BacktestSettings(Settings):
     def _check_consistency(self) -> BacktestSettings:
         if self.start >= self.end:
             raise ValueError("start must be before end")
+        if (self.end - self.start).days > LONGEST_PERIOD:
+            raise ValueError(f"the period cannot be longer than {LONGEST_PERIOD} days")
         history = self.strategy.build().history
         if history > self.universe.min_history:
             raise ValueError(

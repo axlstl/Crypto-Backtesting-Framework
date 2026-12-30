@@ -18,7 +18,8 @@ class Metrics:
     :type total_return: float
     :param annual_return: constant yearly return that gives the same final value
     :type annual_return: float
-    :param annual_volatility: standard deviation of the daily returns, scaled to one year
+    :param annual_volatility: standard deviation of the daily returns, scaled to one year, NaN
+        when there is a single return
     :type annual_volatility: float
     :param sharpe_ratio: annual return above the risk-free rate per unit of volatility, NaN when
         the value never moves

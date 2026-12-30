@@ -1,3 +1,4 @@
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from difflib import get_close_matches
@@ -130,6 +131,8 @@ class DataSource(ABC):
         end: pd.Timestamp,
     ) -> pd.DataFrame:
         symbols = [asset.symbol for asset in assets]
+        if len(set(symbols)) < len(symbols):
+            raise DataError("Some assets are listed several times")
         unknown = [symbol for symbol in symbols if symbol not in raw.columns]
         if unknown:
             raise DataError(f"No {field} found for {', '.join(unknown)}")
@@ -137,7 +140,7 @@ class DataSource(ABC):
             raise DataError(f"Some dates appear twice in the {field} data")
 
         data = raw.reindex(index=pd.date_range(start, end), columns=symbols)
-        invalid = data.columns[(data <= 0).any()]
+        invalid = data.columns[((data <= 0) | (data == math.inf)).any()]
         if len(invalid) > 0:
-            raise DataError(f"Negative or null {field} for {', '.join(invalid)}")
+            raise DataError(f"Negative, null or infinite {field} for {', '.join(invalid)}")
         return data

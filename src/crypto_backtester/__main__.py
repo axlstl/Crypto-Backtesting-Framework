@@ -19,7 +19,7 @@ def load_config(path: Path) -> dict[str, Any]:
     :raises ConfigError: if the file cannot be read
     """
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as error:
         raise ConfigError(f"Cannot read {path}: {error}") from error
 
@@ -38,14 +38,13 @@ def main() -> int:
 
     try:
         result = run_backtest(load_config(arguments.config))
-    except BacktesterError as error:
+        print(result)
+        if arguments.output is not None:
+            result.to_csv(arguments.output)
+            print(f"\nFiles saved in {arguments.output}")
+    except (BacktesterError, OSError) as error:
         print(error, file=sys.stderr)
         return 1
-
-    print(result)
-    if arguments.output is not None:
-        result.to_csv(arguments.output)
-        print(f"\nFiles saved in {arguments.output}")
     return 0
 
 

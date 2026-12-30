@@ -46,15 +46,32 @@ def test_missing_day_becomes_an_empty_row(folder, closes, days):
         "date,A\n01/02/2026,1\n",
         "date,A\n2026-01-01,abc\n",
         "date,A\n2026-01-01,-1\n",
+        "date,A\n2026-01-01,inf\n",
         "date,A\n2026-01-01,1\n2026-01-01,2\n",
         "date,B\n2026-01-01,1\n",
     ],
-    ids=["empty", "separator", "date format", "text", "negative", "duplicate", "unknown asset"],
+    ids=[
+        "empty",
+        "separator",
+        "date format",
+        "text",
+        "negative",
+        "infinite",
+        "duplicate",
+        "unknown asset",
+    ],
 )
 def test_broken_file_raises_a_data_error(folder, content, days):
     (folder / "closes.csv").write_text(content)
     with pytest.raises(DataError):
         CsvSource(folder).closes([Asset("A", "a")], days[0], days[-1])
+
+
+def test_asset_listed_twice_is_refused(folder, days):
+    (folder / "assets.csv").write_text("symbol,coingecko_id\nA,a\nA,other\n")
+    source = CsvSource(folder)
+    with pytest.raises(DataError, match="several times"):
+        source.closes(source.list_assets(), days[0], days[-1])
 
 
 def test_missing_file_and_unknown_theme_raise_a_data_error(tmp_path, folder):

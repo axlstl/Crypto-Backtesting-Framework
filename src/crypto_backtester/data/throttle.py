@@ -38,6 +38,31 @@ class RateLimiter:
         self._recent.append(time.monotonic())
 
 
+def reads_answer_of(service: str) -> Callable:
+    """
+    This decorator protects a function that reads the answer of an API. An answer that does not
+    have the expected shape becomes an error of the package.
+
+    :param service: name of the service, used in the error message
+    :type service: str
+    :return: the decorator to apply to the function
+    :rtype: Callable
+    :raises ApiError: if the answer cannot be read
+    """
+
+    def decorator(func: Callable) -> Callable:
+        @wraps(func)
+        def wrapper(*args: Any, **kwargs: Any) -> Any:
+            try:
+                return func(*args, **kwargs)
+            except (KeyError, TypeError, ValueError) as error:
+                raise ApiError(f"Unexpected answer from {service}: {error!r}") from error
+
+        return wrapper
+
+    return decorator
+
+
 def retry(times: int, wait: float, errors: tuple[type[Exception], ...]) -> Callable:
     """
     This decorator gives a function several chances to succeed. The pause doubles after each

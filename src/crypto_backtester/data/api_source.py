@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from pycoingecko import CoinGeckoAPI
 
 from crypto_backtester.data.source import QUOTE, Asset, DataSource
-from crypto_backtester.data.throttle import RateLimiter, retry
+from crypto_backtester.data.throttle import RateLimiter, reads_answer_of, retry
 from crypto_backtester.exceptions import ApiError, DataError
 
 ONE_DAY = pd.Timedelta(days=1)
@@ -61,11 +61,13 @@ class ApiSource(DataSource):
             raise DataError(f"No asset of the theme {theme!r} is traded on Binance")
         return assets
 
+    @reads_answer_of("CoinGecko")
     def list_themes(self) -> list[str]:
         categories = self._ask_coingecko(self._coingecko.get_coins_categories_list)
         return [category["category_id"] for category in categories]
 
     @cached_property
+    @reads_answer_of("CoinGecko")
     def _listed_assets(self) -> list[Asset]:
         assets = {}
         page = 1
@@ -81,6 +83,7 @@ class ApiSource(DataSource):
             page += 1
         return list(assets.values())
 
+    @reads_answer_of("CoinGecko")
     def _theme_members(self, theme: str) -> set[str]:
         members: set[str] = set()
         page = 1
@@ -117,6 +120,7 @@ class ApiSource(DataSource):
         return pd.DataFrame({asset.symbol: self._download_market_caps(asset) for asset in assets})
 
     @retry(times=4, wait=5, errors=(OSError, BinanceRequestException))
+    @reads_answer_of("Binance")
     def _download_closes(self, asset: Asset, start: pd.Timestamp, end: pd.Timestamp) -> pd.Series:
         try:
             candles = self._binance.get_historical_klines(
@@ -127,9 +131,11 @@ class ApiSource(DataSource):
             )
         except BinanceAPIException as error:
             raise ApiError(f"Binance refused {asset.pair}: {error}") from error
-        days = pd.to_datetime([candle[0] for candle in candles], unit="ms")
-        return pd.Series([candle[4] for candle in candles], index=days, dtype=float)
+        closes = {candle[0]: candle[4] for candle in candles}
+        days = pd.to_datetime(list(closes), unit="ms")
+        return pd.Series(list(closes.values()), index=days, dtype=float)
 
+    @reads_answer_of("CoinGecko")
     def _download_market_caps(self, asset: Asset) -> pd.Series:
         """
         CoinGecko stamps a daily value at midnight, when the day it describes has just ended.

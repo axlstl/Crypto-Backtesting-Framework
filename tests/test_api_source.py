@@ -103,6 +103,22 @@ def test_refused_requests_raise_an_api_error(source):
         source.market_caps([Asset("BAD", "unknown")], start, end)
 
 
+@pytest.mark.parametrize("answer", [None, {}, {"error": "maintenance"}, []], ids=str)
+def test_unexpected_answers_raise_an_api_error(source, monkeypatch, answer):
+    start, end = pd.Timestamp("2026-12-18"), pd.Timestamp("2026-12-20")
+    for method in ("get_exchanges_tickers_by_id", "get_coin_market_chart_by_id"):
+        monkeypatch.setattr(source._coingecko, method, lambda **params: answer, raising=False)
+    with pytest.raises(ApiError, match="CoinGecko"):
+        source.list_assets()
+    with pytest.raises(ApiError, match="CoinGecko"):
+        source.market_caps([BTC], start, end)
+
+    broken = [[stamp("2026-12-18"), "0", "0", "0", "not a price"]]
+    monkeypatch.setattr(source._binance, "get_historical_klines", lambda *params: broken)
+    with pytest.raises(ApiError, match="Binance"):
+        source.closes([BTC], start, end)
+
+
 def test_too_many_calls_are_retried(source):
     answers = [ValueError({"status": {"error_code": 429}}), {"tickers": []}]
 

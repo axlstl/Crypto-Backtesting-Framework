@@ -6,6 +6,7 @@ from crypto_backtester.data import MarketData
 from crypto_backtester.exceptions import MissingDataError, StrategyError
 from crypto_backtester.strategy import (
     AllAssets,
+    Constraint,
     EqualWeight,
     InverseVolatility,
     LowVolatility,
@@ -13,6 +14,7 @@ from crypto_backtester.strategy import (
     MarketCapWeight,
     MaxWeight,
     Momentum,
+    Selection,
     Strategy,
     TopN,
     Weighting,
@@ -137,6 +139,30 @@ def test_new_block_cannot_break_the_long_only_rule(view, weights, message):
 
     with pytest.raises(StrategyError, match=message):
         Strategy(AllAssets(), Broken()).target_weights(view)
+
+
+@pytest.mark.parametrize("selected", [[], ["DOGE"], ["BTC", "BTC"]], ids=str)
+def test_wrong_selection_is_refused(view, selected):
+    class Broken(Selection):
+        def select(self, view):
+            return selected
+
+    with pytest.raises(StrategyError):
+        Strategy(Broken(), EqualWeight()).target_weights(view)
+
+
+@pytest.mark.parametrize(
+    "weights",
+    [None, {"BTC": 1.0}, pd.Series({"BTC": "1"}), pd.Series({"DOGE": 1.0}), pd.Series(dtype=float)],
+    ids=["none", "dictionary", "text", "unknown asset", "empty"],
+)
+def test_block_that_does_not_return_weights_is_refused(view, weights):
+    class Broken(Constraint):
+        def apply(self, weights_before):
+            return weights
+
+    with pytest.raises(StrategyError):
+        Strategy(AllAssets(), EqualWeight(), (Broken(),)).target_weights(view)
 
 
 def test_strategy_needs_the_history_of_its_most_demanding_block():

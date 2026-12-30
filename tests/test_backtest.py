@@ -106,3 +106,20 @@ def test_command_line_explains_a_wrong_configuration(monkeypatch, capsys, config
     monkeypatch.setattr(sys, "argv", ["crypto_backtester", str(path)])
     assert main() == 1
     assert "rebalancing" in capsys.readouterr().err
+
+
+def test_command_line_reads_a_file_saved_by_windows_notepad(monkeypatch, capsys, tmp_path):
+    path = tmp_path / "notepad.json"
+    text = (ROOT / "configs" / "market_index.json").read_text()
+    path.write_text(text, encoding="utf-8-sig")
+    monkeypatch.setattr(sys, "argv", ["crypto_backtester", str(path)])
+    assert main() == 0
+
+
+def test_command_line_explains_an_impossible_output(monkeypatch, capsys, tmp_path):
+    path = tmp_path / "taken"
+    path.write_text("")
+    arguments = ["crypto_backtester", "configs/market_index.json", "--output", str(path)]
+    monkeypatch.setattr(sys, "argv", arguments)
+    assert main() == 1
+    assert "taken" in capsys.readouterr().err

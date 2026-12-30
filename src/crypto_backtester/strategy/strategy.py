@@ -1,6 +1,8 @@
+from collections.abc import Collection
 from dataclasses import dataclass
 
 import pandas as pd
+from pandas.api.types import is_numeric_dtype
 
 from crypto_backtester.data import MarketView
 from crypto_backtester.exceptions import StrategyError
@@ -49,19 +51,34 @@ class Strategy:
         :raises StrategyError: if no valid portfolio can be built
         """
         selected = self.selection.select(view)
-        weights = self.weighting.compute(view.restrict_to(selected))
+        self._check_assets(selected, view.assets, "selection")
+
+        weights = self.weighting.compute(view.restrict_to(list(selected)))
+        self._check_weights(weights, selected, view)
         for constraint in self.constraints:
             weights = constraint.apply(weights)
-        self._check(weights, view)
+            self._check_weights(weights, selected, view)
         return weights
 
     @staticmethod
-    def _check(weights: pd.Series, view: MarketView) -> None:
+    def _check_assets(assets: Collection[str], allowed: Collection[str], step: str) -> None:
+        unknown = [asset for asset in assets if asset not in allowed]
+        if unknown:
+            raise StrategyError(f"The {step} uses unavailable assets: {unknown[:5]}")
+        if len(assets) == 0 or len(set(assets)) < len(assets):
+            raise StrategyError(f"The {step} must contain each asset once, and at least one")
+
+    def _check_weights(
+        self, weights: pd.Series, selected: Collection[str], view: MarketView
+    ) -> None:
+        if not isinstance(weights, pd.Series) or not is_numeric_dtype(weights):
+            raise StrategyError("The weights must be a series of numbers")
+        self._check_assets(weights.index, selected, "weighting")
         invalid = weights.index[~(weights >= 0)]
         if len(invalid) > 0:
             names = ", ".join(invalid[:5])
             raise StrategyError(f"Negative or missing weight on {view.as_of:%Y-%m-%d}: {names}")
-        if abs(weights.sum() - 1) > TOLERANCE:
+        if not abs(weights.sum() - 1) <= TOLERANCE:
             raise StrategyError(
                 f"The weights sum to {weights.sum():.2%} on {view.as_of:%Y-%m-%d} instead of 100%"
             )
