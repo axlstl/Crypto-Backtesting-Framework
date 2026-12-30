@@ -35,9 +35,9 @@ class Backtester:
 
         :param rebalancing_dates: dates on which the strategy is asked for its weights
         :type rebalancing_dates: Iterable[pd.Timestamp]
-        :return: track record, target weights and effective weights
+        :return: everything produced during the run
         :rtype: BacktestResult
-        :raises DataError: if a price needed by the backtest is missing
+        :raises DataError: if the market has no price at all on one of the days
         :raises StrategyError: if the strategy cannot build a valid portfolio
         """
         targets = {
@@ -48,11 +48,11 @@ class Backtester:
         effective_weights = {}
 
         for day in self.market.closes.loc[min(targets) :].index:
+            prices = self.market.prices(day)
             if portfolio.assets:
-                portfolio.mark_to_market(self.market.prices(day, portfolio.assets))
+                portfolio.mark_to_market(day, prices)
             if day in targets:
-                weights = targets[day]
-                portfolio.rebalance(weights, self.market.prices(day, weights.index.tolist()))
+                portfolio.rebalance(targets[day], prices)
             values[day] = portfolio.value
             effective_weights[day] = portfolio.weights
 
@@ -60,4 +60,5 @@ class Backtester:
             track_record=pd.Series(values, name="track_record"),
             target_weights=pd.DataFrame(targets).T.fillna(0.0),
             effective_weights=pd.DataFrame(effective_weights).T.fillna(0.0),
+            suspensions=portfolio.suspensions,
         )

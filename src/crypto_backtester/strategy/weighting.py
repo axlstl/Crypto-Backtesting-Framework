@@ -1,10 +1,11 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 
 import pandas as pd
+from pydantic import PositiveInt
 
 from crypto_backtester.data import MarketView
-from crypto_backtester.registry import Registry
+from crypto_backtester.exceptions import MissingDataError, StrategyError
+from crypto_backtester.registry import Registry, block
 
 WEIGHTINGS = Registry("weighting")
 
@@ -27,7 +28,7 @@ class Weighting(ABC):
 
 
 @WEIGHTINGS.register("equal")
-@dataclass(frozen=True)
+@block
 class EqualWeight(Weighting):
     """
     This scheme makes no bet on size or risk: every asset recieves the same weight.
@@ -35,3 +36,39 @@ class EqualWeight(Weighting):
 
     def compute(self, view: MarketView) -> pd.Series:
         return pd.Series(1 / len(view.assets), index=view.assets)
+
+
+@WEIGHTINGS.register("market_cap")
+@block
+class MarketCapWeight(Weighting):
+    """
+    This scheme follows the market: the larger the asset, the larger its weight.
+    """
+
+    def compute(self, view: MarketView) -> pd.Series:
+        market_caps = view.market_caps
+        if market_caps.isna().any():
+            raise MissingDataError("market cap", market_caps.isna().idxmax(), view.as_of)
+        return market_caps / market_caps.sum()
+
+
+@WEIGHTINGS.register("inverse_volatility")
+@block
+class InverseVolatility(Weighting):
+    """
+    This scheme balances the risk instead of the capital: the calmer the asset, the larger its
+    weight, so that no nervous asset drives the whole portfolio.
+
+    :param lookback: length of the time period used to measure the volatility, in days
+    :type lookback: int
+    """
+
+    lookback: PositiveInt
+
+    def compute(self, view: MarketView) -> pd.Series:
+        volatility = view.volatility(self.lookback)
+        invalid = volatility.index[~(volatility > 0)]
+        if len(invalid) > 0:
+            raise StrategyError(f"No usable volatility for {', '.join(invalid)}")
+        inverse = 1 / volatility
+        return inverse / inverse.sum()

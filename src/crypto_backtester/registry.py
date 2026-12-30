@@ -1,7 +1,25 @@
 from collections.abc import Callable
 from typing import Any
 
+from pydantic import ConfigDict, ValidationError
+from pydantic.dataclasses import dataclass
+
 from crypto_backtester.exceptions import ConfigError
+
+
+def block(cls: type) -> type:
+    """
+    Class decorator for the building blocks of a strategy. It makes a frozen dataclass, so a
+    block cannot change during a backtest, and Pydantic checks the parameters against the type
+    of each field.
+
+    :param cls: class to decorate
+    :type cls: type
+    :return: the dataclass
+    :rtype: type
+    """
+    config = ConfigDict(extra="forbid", arbitrary_types_allowed=True)
+    return dataclass(cls, frozen=True, config=config)
 
 
 class Registry:
@@ -53,5 +71,5 @@ class Registry:
             raise ConfigError(f"Unknown {self.family} {name!r}, choose among: {available}")
         try:
             return self._classes[name](**params)
-        except TypeError as error:
-            raise ConfigError(f"Wrong parameters for {self.family} {name!r}: {error}") from error
+        except ValidationError as error:
+            raise ConfigError.from_validation(f"{self.family} {name!r}", error) from error

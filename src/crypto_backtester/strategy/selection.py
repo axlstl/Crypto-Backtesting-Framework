@@ -1,9 +1,10 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+
+from pydantic import PositiveInt
 
 from crypto_backtester.data import MarketView
 from crypto_backtester.exceptions import StrategyError
-from crypto_backtester.registry import Registry
+from crypto_backtester.registry import Registry, block
 from crypto_backtester.strategy.signals import Signal
 
 SELECTIONS = Registry("selection")
@@ -28,7 +29,7 @@ class Selection(ABC):
 
 
 @SELECTIONS.register("all")
-@dataclass(frozen=True)
+@block
 class AllAssets(Selection):
     """
     This rule does not filter anything: the whole universe is held.
@@ -39,7 +40,7 @@ class AllAssets(Selection):
 
 
 @SELECTIONS.register("top_n")
-@dataclass(frozen=True)
+@block
 class TopN(Selection):
     """
     This rule ranks the assets with a signal and holds the best ones. Assets without a valid
@@ -52,7 +53,7 @@ class TopN(Selection):
     """
 
     signal: Signal
-    n: int
+    n: PositiveInt
 
     def select(self, view: MarketView) -> list[str]:
         scores = self.signal.compute(view).dropna()

@@ -1,10 +1,37 @@
+from dataclasses import dataclass
+
 import pandas as pd
+
+
+@dataclass(frozen=True)
+class Suspension:
+    """
+    A suspension tells that a held asset stopped trading.
+
+    :param asset: name of the asset
+    :type asset: str
+    :param day: first day without a price
+    :type day: pd.Timestamp
+    :param last_price: price at which the position is frozen
+    :type last_price: float
+    :param weight: share of the portfolio stuck in the position
+    :type weight: float
+    """
+
+    asset: str
+    day: pd.Timestamp
+    last_price: float
+    weight: float
 
 
 class Portfolio:
     """
     A portfolio holds quantities of assets, not weights: between two rebalancings the
     quantities stay the same and the weights drift with the prices.
+
+    When a held asset stops trading, its position is frozen at the last known price until the
+    next rebalancing. It stays frozen even if the trading resumes in the meantime, because the
+    asset that comes back under the same name can be a different one.
 
     :param initial_value: cash available before the first purchase
     :type initial_value: float
@@ -14,6 +41,8 @@ class Portfolio:
         self._value = initial_value
         self._units = pd.Series(dtype=float)
         self._prices = pd.Series(dtype=float)
+        self._frozen = pd.Series(dtype=bool)
+        self._suspensions: list[Suspension] = []
 
     @property
     def value(self) -> float:
@@ -42,15 +71,33 @@ class Portfolio:
         """
         return self._units * self._prices / self._value
 
-    def mark_to_market(self, prices: pd.Series) -> None:
+    @property
+    def suspensions(self) -> tuple[Suspension, ...]:
         """
-        Update the value with new prices, without any trade.
+        Every suspension met so far, in chronological order.
 
-        :param prices: one price per held asset
+        :rtype: tuple[Suspension, ...]
+        """
+        return tuple(self._suspensions)
+
+    def mark_to_market(self, day: pd.Timestamp, prices: pd.Series) -> None:
+        """
+        Update the value with the prices of the day, without any trade.
+
+        :param day: date of the prices
+        :type day: pd.Timestamp
+        :param prices: one price per asset, NaN for the assets that do not trade
         :type prices: pd.Series
         """
-        self._prices = prices
-        self._value = (self._units * prices).sum()
+        prices = prices[self.assets]
+        stopped = prices.isna() & ~self._frozen
+        self._frozen |= stopped
+        self._prices = prices.where(~self._frozen, self._prices)
+        self._value = (self._units * self._prices).sum()
+
+        weights = self.weights
+        for asset in stopped.index[stopped]:
+            self._suspensions.append(Suspension(asset, day, self._prices[asset], weights[asset]))
 
     def rebalance(self, weights: pd.Series, prices: pd.Series) -> None:
         """
@@ -58,8 +105,9 @@ class Portfolio:
 
         :param weights: one target weight per asset, summing to 1
         :type weights: pd.Series
-        :param prices: one price per asset to hold
+        :param prices: one price per asset
         :type prices: pd.Series
         """
-        self._prices = prices
-        self._units = weights * self._value / prices
+        self._prices = prices[weights.index]
+        self._units = weights * self._value / self._prices
+        self._frozen = pd.Series(False, index=weights.index)

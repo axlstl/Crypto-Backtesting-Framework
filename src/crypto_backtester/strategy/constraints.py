@@ -1,10 +1,11 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
+from typing import Annotated
 
 import pandas as pd
+from pydantic import Field
 
 from crypto_backtester.exceptions import StrategyError
-from crypto_backtester.registry import Registry
+from crypto_backtester.registry import Registry, block
 
 CONSTRAINTS = Registry("constraint")
 TOLERANCE = 1e-9
@@ -29,7 +30,7 @@ class Constraint(ABC):
 
 
 @CONSTRAINTS.register("max_weight")
-@dataclass(frozen=True)
+@block
 class MaxWeight(Constraint):
     """
     This constraint limits concentration: no asset can weigh more than a given limit. The
@@ -39,7 +40,7 @@ class MaxWeight(Constraint):
     :type limit: float
     """
 
-    limit: float
+    limit: Annotated[float, Field(gt=0, le=1)]
 
     def apply(self, weights: pd.Series) -> pd.Series:
         held = weights[weights > 0]

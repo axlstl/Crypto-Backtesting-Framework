@@ -2,6 +2,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+from crypto_backtester.portfolio import Suspension
+
 
 @dataclass(frozen=True, eq=False)
 class BacktestResult:
@@ -14,8 +16,11 @@ class BacktestResult:
     :type target_weights: pd.DataFrame
     :param effective_weights: weights really held at each close, one row per day
     :type effective_weights: pd.DataFrame
+    :param suspensions: held assets that stopped trading during the run
+    :type suspensions: tuple[Suspension, ...]
     """
 
     track_record: pd.Series
     target_weights: pd.DataFrame
     effective_weights: pd.DataFrame
+    suspensions: tuple[Suspension, ...]

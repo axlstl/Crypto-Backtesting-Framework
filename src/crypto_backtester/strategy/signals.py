@@ -1,10 +1,10 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 
 import pandas as pd
+from pydantic import PositiveInt
 
 from crypto_backtester.data import MarketView
-from crypto_backtester.registry import Registry
+from crypto_backtester.registry import Registry, block
 
 SIGNALS = Registry("signal")
 
@@ -28,7 +28,7 @@ class Signal(ABC):
 
 
 @SIGNALS.register("momentum")
-@dataclass(frozen=True)
+@block
 class Momentum(Signal):
     """
     This signal is trend following: it favours the assets that rose the most over a given
@@ -38,14 +38,14 @@ class Momentum(Signal):
     :type lookback: int
     """
 
-    lookback: int
+    lookback: PositiveInt
 
     def compute(self, view: MarketView) -> pd.Series:
         return view.closes.pct_change(self.lookback, fill_method=None).iloc[-1]
 
 
 @SIGNALS.register("low_volatility")
-@dataclass(frozen=True)
+@block
 class LowVolatility(Signal):
     """
     This signal is defensive: it favours the assets that moved the least over a given time
@@ -55,8 +55,19 @@ class LowVolatility(Signal):
     :type lookback: int
     """
 
-    lookback: int
+    lookback: PositiveInt
 
     def compute(self, view: MarketView) -> pd.Series:
-        returns = view.closes.pct_change(fill_method=None)
-        return -returns.rolling(self.lookback).std().iloc[-1]
+        return -view.volatility(self.lookback)
+
+
+@SIGNALS.register("market_cap")
+@block
+class MarketCap(Signal):
+    """
+    This signal ranks the assets by size: it favours the largest market caps, as a market
+    index does.
+    """
+
+    def compute(self, view: MarketView) -> pd.Series:
+        return view.market_caps
