@@ -61,7 +61,7 @@ def reads_answer_of(service: str) -> Callable:
         def wrapper(*args: Any, **kwargs: Any) -> Any:
             try:
                 return func(*args, **kwargs)
-            except (KeyError, TypeError, ValueError) as error:
+            except (LookupError, TypeError, ValueError) as error:
                 raise ApiError(f"Unexpected answer from {service}: {error!r}") from error
 
         return wrapper
