@@ -53,6 +53,20 @@ def test_example_prints_the_comparison(example, monkeypatch, capsys):
     assert "0.0%" in output
 
 
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        (["missing.json"], "Cannot read missing.json"),
+        (["configs/momentum.json", "--count", "0"], "at least 1"),
+    ],
+)
+def test_example_explains_wrong_arguments(example, monkeypatch, capsys, arguments, message):
+    monkeypatch.setattr(sys, "argv", ["random_portfolios.py", *arguments])
+    with pytest.raises(SystemExit):
+        example.main()
+    assert message in capsys.readouterr().err
+
+
 def test_example_explains_a_strategy_that_cannot_be_compared(example, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["random_portfolios.py", "configs/quantum_resistant.json"])
     with pytest.raises(SystemExit):

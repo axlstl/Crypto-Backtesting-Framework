@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from functools import cached_property
 
 import pandas as pd
 
 from crypto_backtester.exceptions import DataError
+
+logger = logging.getLogger(__name__)
 
 
 class MarketView:
@@ -133,6 +136,7 @@ class MarketData:
 
         :rtype: pd.DataFrame
         """
+        logger.info("Loading the market caps of %d assets", len(self.closes.columns))
         market_caps = self._load_market_caps()
         return market_caps.reindex(index=self.closes.index, columns=self.closes.columns)
 

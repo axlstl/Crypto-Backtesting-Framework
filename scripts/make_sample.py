@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 from shutil import copyfile
 
@@ -9,6 +10,9 @@ START = "2025-10-01"
 
 
 def main() -> None:
+    if not (RAW / "assets.csv").exists():
+        sys.exit(f"{RAW} is empty, run python scripts/download_data.py first")
+
     SAMPLE.mkdir(parents=True, exist_ok=True)
     for filename in ("assets.csv", "themes.csv"):
         copyfile(RAW / filename, SAMPLE / filename)

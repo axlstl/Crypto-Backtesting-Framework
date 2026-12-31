@@ -1,4 +1,3 @@
-import numpy as np
 import pandas as pd
 import pytest
 from conftest import MemorySource
@@ -93,13 +92,3 @@ def test_recorder_leaves_out_an_asset_that_fails(tmp_path, closes, market_caps, 
 
     assert failures == {"C": "refused"}
     assert Asset("C", "c") not in CsvSource(tmp_path).list_assets()
-
-
-def test_recorder_adds_one_asset_to_existing_files(folder, days):
-    history = pd.DataFrame({"NEW": np.arange(1.0, len(days) + 1)}, index=days)
-    Recorder(MemorySource(history, history), folder).add(Asset("NEW", "new"))
-
-    source = CsvSource(folder)
-    assert len(source.list_assets()) == 7
-    loaded = source.closes([Asset("NEW", "new")], days[0], days[-1])
-    assert loaded["NEW"].tolist() == history["NEW"].tolist()

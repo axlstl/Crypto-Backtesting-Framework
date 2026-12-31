@@ -11,7 +11,7 @@ def test_registry_builds_a_block_from_its_name():
 
 
 def test_unknown_name_lists_the_available_ones():
-    with pytest.raises(ConfigError, match="low_volatility, market_cap, momentum"):
+    with pytest.raises(ConfigError, match="low_volatility, market_cap, mean_reversion, momentum"):
         SIGNALS.create("momentun", {"lookback": 90})
 
 

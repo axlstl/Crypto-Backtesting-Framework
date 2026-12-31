@@ -13,6 +13,7 @@ from crypto_backtester.strategy import (
     MarketCap,
     MarketCapWeight,
     MaxWeight,
+    MeanReversion,
     Momentum,
     Selection,
     Strategy,
@@ -38,6 +39,15 @@ def test_momentum_is_the_return_over_the_lookback(view):
 
 def test_momentum_is_unknown_without_enough_history(view):
     assert Momentum(5).compute(view).isna().all()
+
+
+def test_mean_reversion_is_the_distance_below_the_average_in_standard_deviations(view):
+    scores = MeanReversion(3).compute(view)
+    assert scores.to_dict() == pytest.approx({"BTC": -1.0, "ETH": 2 / 28**0.5, "SOL": -1.0})
+
+
+def test_mean_reversion_is_unknown_without_enough_history(view):
+    assert MeanReversion(4).compute(view).isna().all()
 
 
 def test_low_volatility_ranks_the_calmest_asset_first(view):
@@ -169,6 +179,7 @@ def test_strategy_needs_the_history_of_its_most_demanding_block():
     assert Strategy(AllAssets(), EqualWeight()).history == 1
     assert Strategy(TopN(Momentum(60), 5), InverseVolatility(30)).history == 61
     assert Strategy(TopN(LowVolatility(20), 5), InverseVolatility(30)).history == 31
+    assert Strategy(TopN(MeanReversion(40), 5), InverseVolatility(30)).history == 40
 
 
 def test_strategy_describes_itself():

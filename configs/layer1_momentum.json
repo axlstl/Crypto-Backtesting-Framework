@@ -12,7 +12,7 @@
   "strategy": {
     "selection": {
       "type": "top_n",
-      "n": 8,
+      "n": 10,
       "signal": {
         "type": "momentum",
         "lookback": 60
@@ -24,7 +24,7 @@
     "constraints": [
       {
         "type": "max_weight",
-        "limit": 0.25
+        "limit": 0.2
       }
     ]
   }

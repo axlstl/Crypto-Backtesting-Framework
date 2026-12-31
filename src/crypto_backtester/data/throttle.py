@@ -1,3 +1,4 @@
+import logging
 import time
 from collections import deque
 from collections.abc import Callable
@@ -5,6 +6,8 @@ from functools import wraps
 from typing import Any
 
 from crypto_backtester.exceptions import ApiError
+
+logger = logging.getLogger(__name__)
 
 
 class RateLimiter:
@@ -19,6 +22,7 @@ class RateLimiter:
     """
 
     def __init__(self, calls: int, period: float = 60.0):
+        self.calls = calls
         self.period = period
         self._recent: deque[float] = deque(maxlen=calls)
 
@@ -34,7 +38,9 @@ class RateLimiter:
         if len(self._recent) == self._recent.maxlen:
             elapsed = time.monotonic() - self._recent[0]
             if elapsed < self.period:
-                time.sleep(self.period - elapsed)
+                pause = self.period - elapsed
+                logger.info("Call limit reached, waiting %.0f seconds", pause)
+                time.sleep(pause)
         self._recent.append(time.monotonic())
 
 
@@ -88,7 +94,9 @@ def retry(times: int, wait: float, errors: tuple[type[Exception], ...]) -> Calla
                 except errors as error:
                     if attempt == times:
                         raise ApiError(f"Gave up after {times} attempts: {error}") from error
-                    time.sleep(wait * 2 ** (attempt - 1))
+                    pause = wait * 2 ** (attempt - 1)
+                    logger.warning("%s, new attempt in %.0f seconds", error, pause)
+                    time.sleep(pause)
 
         return wrapper
 

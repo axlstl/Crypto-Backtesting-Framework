@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import math
 import os
 from collections.abc import Callable
 from functools import cached_property
@@ -14,6 +16,8 @@ from pycoingecko import CoinGeckoAPI
 from crypto_backtester.data.source import QUOTE, Asset, DataSource
 from crypto_backtester.data.throttle import RateLimiter, reads_answer_of, retry
 from crypto_backtester.exceptions import ApiError, DataError
+
+logger = logging.getLogger(__name__)
 
 ONE_DAY = pd.Timedelta(days=1)
 CALLS_WITHOUT_KEY = 5
@@ -71,12 +75,14 @@ class ApiSource(DataSource):
     def _listed_assets(self) -> list[Asset]:
         assets = {}
         page = 1
+        logger.info("CoinGecko allows %d calls a minute", self._limiter.calls)
         while tickers := self._ask_coingecko(
             self._coingecko.get_exchanges_tickers_by_id,
             id="binance",
             page=page,
             order="base_target",
         )["tickers"]:
+            logger.info("Downloaded page %d of the assets traded on Binance", page)
             for ticker in tickers:
                 if ticker["target"] == QUOTE and not ticker["is_stale"] and ticker.get("coin_id"):
                     assets[ticker["base"]] = Asset(ticker["base"], ticker["coin_id"])
@@ -117,6 +123,9 @@ class ApiSource(DataSource):
                 f"CoinGecko gives no market cap before {oldest:%Y-%m-%d}, "
                 f"the period cannot start on {start:%Y-%m-%d}"
             )
+        if len(assets) > self._limiter.calls:
+            minutes = math.ceil(len(assets) / self._limiter.calls)
+            logger.info("%d calls to CoinGecko needed, about %d minutes", len(assets), minutes)
         return pd.DataFrame({asset.symbol: self._download_market_caps(asset) for asset in assets})
 
     @retry(times=4, wait=5, errors=(OSError, BinanceRequestException))

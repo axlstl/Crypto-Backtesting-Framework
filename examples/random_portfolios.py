@@ -1,5 +1,4 @@
 import argparse
-import json
 from pathlib import Path
 from typing import Any
 
@@ -7,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from crypto_backtester import BacktesterError, run_backtest
+from crypto_backtester.__main__ import load_config
 from crypto_backtester.data import MarketView
 from crypto_backtester.registry import block
 from crypto_backtester.strategy import SIGNALS, Signal
@@ -65,8 +65,11 @@ def main() -> None:
     parser.add_argument("--count", type=int, default=200)
     arguments = parser.parse_args()
 
-    config = json.loads(arguments.config.read_text())
+    if arguments.count < 1:
+        parser.error("--count must be at least 1")
+
     try:
+        config = load_config(arguments.config)
         value = final_value(config)
         draws = pd.Series(
             [final_value(with_random_signal(config, seed)) for seed in range(arguments.count)]

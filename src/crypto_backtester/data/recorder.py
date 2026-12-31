@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pandas as pd
 
-from crypto_backtester.data.csv_source import CsvSource
 from crypto_backtester.data.source import Asset, DataSource
 from crypto_backtester.exceptions import DataError
 
@@ -79,29 +78,6 @@ class Recorder:
         closes[symbols].to_csv(self.folder / "closes.csv", index_label="date")
         market_caps[symbols].to_csv(self.folder / "market_caps.csv", index_label="date")
         return failures
-
-    def add(self, asset: Asset) -> None:
-        """
-        Add one asset to the existing files, or update it, over the period they already cover.
-
-        :param asset: asset to add
-        :type asset: Asset
-        :raises DataError: if the asset cannot be downloaded, the files are then left unchanged
-        """
-        loaders = {"closes.csv": self.source.closes, "market_caps.csv": self.source.market_caps}
-        histories = {}
-        for filename, load in loaders.items():
-            path = self.folder / filename
-            history = pd.read_csv(path, index_col="date", parse_dates=["date"])
-            column = load([asset], history.index[0], history.index[-1])
-            others = history.drop(columns=asset.symbol, errors="ignore")
-            histories[filename] = pd.concat([others, column], axis=1)
-
-        assets = [known for known in CsvSource(self.folder).list_assets() if known != asset]
-        rows = [(known.symbol, known.coingecko_id) for known in [*assets, asset]]
-        self._write_names("assets.csv", ["symbol", "coingecko_id"], rows)
-        for filename, history in histories.items():
-            history.to_csv(self.folder / filename, index_label="date")
 
     def _collect(
         self,

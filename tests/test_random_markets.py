@@ -10,6 +10,7 @@ from crypto_backtester.strategy import (
     InverseVolatility,
     LowVolatility,
     MaxWeight,
+    MeanReversion,
     Momentum,
     Strategy,
     TopN,
@@ -18,6 +19,7 @@ from crypto_backtester.strategy import (
 STRATEGIES = [
     Strategy(AllAssets(), EqualWeight()),
     Strategy(TopN(Momentum(5), 3), EqualWeight(), (MaxWeight(0.5),)),
+    Strategy(TopN(MeanReversion(5), 3), EqualWeight()),
     Strategy(TopN(LowVolatility(5), 4), InverseVolatility(5), (MaxWeight(0.4),)),
 ]
 
@@ -54,7 +56,9 @@ def recompute(closes, targets, value, cost):
 
 
 @pytest.mark.parametrize("seed", range(10))
-@pytest.mark.parametrize("strategy", STRATEGIES, ids=["equal", "momentum", "low volatility"])
+@pytest.mark.parametrize(
+    "strategy", STRATEGIES, ids=["equal", "momentum", "mean reversion", "low volatility"]
+)
 def test_engine_matches_an_independent_calculation(strategy, seed):
     closes = draw_market(np.random.default_rng(seed))
     dates = closes.index[[15, 30, 45, 60]]

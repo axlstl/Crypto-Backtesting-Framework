@@ -1,3 +1,4 @@
+import logging
 from dataclasses import replace
 from functools import partial
 from typing import Any
@@ -8,6 +9,8 @@ from crypto_backtester.config import BacktestSettings
 from crypto_backtester.data import MarketData
 from crypto_backtester.engine import Backtester
 from crypto_backtester.result import BacktestResult
+
+logger = logging.getLogger(__name__)
 
 
 def run_backtest(config: dict[str, Any]) -> BacktestResult:
@@ -25,6 +28,7 @@ def run_backtest(config: dict[str, Any]) -> BacktestResult:
     source = settings.source.build()
     assets = settings.universe.select(source)
 
+    logger.info("Loading the prices of %d assets", len(assets))
     start, end = pd.Timestamp(settings.start), pd.Timestamp(settings.end)
     market = MarketData(
         closes=source.closes(assets, settings.history_start, end),

@@ -20,7 +20,7 @@
     "constraints": [
       {
         "type": "max_weight",
-        "limit": 0.25
+        "limit": 0.2
       }
     ]
   }

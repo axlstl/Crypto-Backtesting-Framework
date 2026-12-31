@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import sys
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,7 @@ def main() -> int:
     parser.add_argument("config", type=Path, help="JSON file that describes the backtest")
     parser.add_argument("--output", type=Path, help="folder where the CSV files are written")
     arguments = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s", datefmt="%H:%M:%S")
 
     try:
         result = run_backtest(load_config(arguments.config))

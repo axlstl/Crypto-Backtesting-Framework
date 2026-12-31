@@ -38,6 +38,18 @@ def test_rate_limiter_never_exceeds_the_limit(clock):
     assert all(calls[i + 5] - calls[i] >= 60 for i in range(len(calls) - 5))
 
 
+def test_a_wait_is_announced(clock, caplog):
+    @RateLimiter(calls=1, period=60)
+    def call():
+        return None
+
+    with caplog.at_level("INFO"):
+        call()
+        assert caplog.messages == []
+        call()
+    assert caplog.messages == ["Call limit reached, waiting 60 seconds"]
+
+
 def test_retry_doubles_the_pause_until_success(clock):
     answers = [ConnectionError(), ConnectionError(), "ok"]
 

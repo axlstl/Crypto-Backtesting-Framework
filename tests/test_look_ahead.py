@@ -11,6 +11,7 @@ from crypto_backtester.strategy import (
     MarketCap,
     MarketCapWeight,
     MaxWeight,
+    MeanReversion,
     Momentum,
     Strategy,
     TopN,
@@ -19,6 +20,7 @@ from crypto_backtester.strategy import (
 STRATEGIES = [
     Strategy(AllAssets(), EqualWeight()),
     Strategy(TopN(Momentum(30), 3), EqualWeight()),
+    Strategy(TopN(MeanReversion(30), 3), EqualWeight()),
     Strategy(TopN(LowVolatility(30), 3), InverseVolatility(30)),
     Strategy(TopN(MarketCap(), 4), MarketCapWeight(), (MaxWeight(0.4),)),
     Strategy(TopN(Momentum(30), 4), MarketCapWeight(), (MaxWeight(0.5),)),

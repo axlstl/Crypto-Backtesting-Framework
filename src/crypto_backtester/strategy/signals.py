@@ -32,8 +32,8 @@ class Signal(MarketReader):
 @block
 class Momentum(Signal):
     """
-    This signal is trend following: it favours the assets that rose the most over a given
-    time period.
+    This signal compares the assets with each other: it favours those that rose the most over a
+    given time period, even if the whole market falls.
 
     :param lookback: length of the time period, in days
     :type lookback: int
@@ -47,6 +47,29 @@ class Momentum(Signal):
 
     def compute(self, view: MarketView) -> pd.Series:
         return view.closes.pct_change(self.lookback, fill_method=None).iloc[-1]
+
+
+@SIGNALS.register("mean_reversion")
+@block
+class MeanReversion(Signal):
+    """
+    This signal bets on a return to normal: it favours the assets whose price is the furthest
+    below its recent average. The distance is measured in standard deviations, so a calm asset
+    and a nervous one can be compared.
+
+    :param lookback: number of daily prices in the average
+    :type lookback: int
+    """
+
+    lookback: PositiveInt
+
+    @property
+    def history(self) -> int:
+        return self.lookback
+
+    def compute(self, view: MarketView) -> pd.Series:
+        window = view.closes.tail(self.lookback).rolling(self.lookback)
+        return ((window.mean() - view.closes) / window.std()).iloc[-1]
 
 
 @SIGNALS.register("low_volatility")

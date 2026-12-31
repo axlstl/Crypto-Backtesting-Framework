@@ -35,8 +35,8 @@ def test_every_example_runs(path):
 
 def test_market_index_respects_its_limit_and_its_reference_value(config):
     result = run_backtest(config)
-    assert result.target_weights.max().max() == pytest.approx(0.25)
-    assert result.track_record.iloc[-1] == pytest.approx(51.7159, abs=1e-3)
+    assert result.target_weights.max().max() == pytest.approx(0.2)
+    assert result.track_record.iloc[-1] == pytest.approx(51.5316, abs=1e-3)
 
 
 def test_initial_value_and_risk_free_rate_come_from_the_configuration(config):

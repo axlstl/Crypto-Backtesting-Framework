@@ -9,7 +9,7 @@ from crypto_backtester.exceptions import ConfigError
 
 def block(cls: type) -> type:
     """
-    Class decorator for the building blocks of a strategy. It makes a frozen dataclass, so a
+    Class decorator for the building blocks of a backtest. It makes a frozen dataclass, so a
     block cannot change during a backtest, and Pydantic checks the parameters against the type
     of each field.
 

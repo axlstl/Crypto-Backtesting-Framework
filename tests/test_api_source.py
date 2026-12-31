@@ -129,3 +129,10 @@ def test_too_many_calls_are_retried(source):
         return answer
 
     assert source._ask_coingecko(method) == {"tickers": []}
+
+
+def test_a_long_download_announces_its_length(source, caplog):
+    assets = [Asset(f"BTC{number}", "btc") for number in range(12)]
+    with caplog.at_level("INFO"):
+        source.market_caps(assets, pd.Timestamp("2026-12-18"), pd.Timestamp("2026-12-20"))
+    assert "12 calls to CoinGecko needed, about 3 minutes" in caplog.messages

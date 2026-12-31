@@ -1,0 +1,30 @@
+{
+  "start": "2026-01-01",
+  "end": "2026-12-20",
+  "rebalancing": "monthly",
+  "source": {
+    "type": "csv",
+    "folder": "data/sample"
+  },
+  "universe": {
+    "theme": "decentralized-finance-defi"
+  },
+  "strategy": {
+    "selection": {
+      "type": "top_n",
+      "n": 10,
+      "signal": {
+        "type": "market_cap"
+      }
+    },
+    "weighting": {
+      "type": "market_cap"
+    },
+    "constraints": [
+      {
+        "type": "max_weight",
+        "limit": 0.2
+      }
+    ]
+  }
+}
